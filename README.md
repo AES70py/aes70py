@@ -70,6 +70,41 @@ Then run:
 python3 connect_toggle_mute.py
 ```
 
+## Testing
+
+From the repository root, run `make test` for the local pytest suite. The
+target installs the project and its test dependencies in `testvenv`. The live
+tests are skipped by default.
+
+### Live integration tests
+
+Run the full suite with live integration tests enabled:
+
+```sh
+make test LIVE=1
+```
+
+This enables pytest's `-s` option so you can see the object roles and values as
+the tests run. To run only the live tests in an environment with the project's
+`dev` dependencies installed:
+
+```sh
+python3 -m pytest -s tests/test_live_devices.py --aes70-live
+```
+
+The tests connect to `usa.aes70x.net` on TCP ports `65000`–`65003` in order.
+For each device, they print the reported `OcaVersion` and the OCP.1 notification
+PDUs actually received: `Notification` (type 2), `Notification2` (type 5), or both.
+They walk each device's object tree, print sensor readings and actuator values,
+then subscribe to one property per writable actuator, change it, and verify
+that both the notification and the readback contain the new value. On each
+device, one actuator is changed five times without waiting for individual
+notifications. All five updates must arrive in order within one second of the
+final write acknowledgement. The tests restore and verify the original
+settings. Container blocks and read-only sensors are reported without writes.
+The tests also skip writes when an actuator's original value falls outside its
+advertised range and may not be restorable.
+
 Post any and all requests to the issues, many thanks.
 
 The AES70py Team

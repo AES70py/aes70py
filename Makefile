@@ -12,15 +12,12 @@ clean:
 
 verify: clean test package
 
-# Run all tests with pytest
+.PHONY: test
+# Pass LIVE=1 to include the public-device tests and show their output.
 test:
-	python3 -mvenv testvenv
-	. testvenv/bin/activate && \
-        pip install pytest && \
-        pip install . && \
-	python3 -mpytest tests/ -v && \
-        rm -rf testenv
-	# Alternative: python3 -m pytest tests/ --cov=src/aes70
+	python3 -m venv testvenv
+	testvenv/bin/python -m pip install '.[dev]'
+	testvenv/bin/python -m pytest tests/ -v $(if $(filter 1,$(LIVE)),-s --aes70-live)
 
 upload_test: package
 	python -m pip install --upgrade twine
