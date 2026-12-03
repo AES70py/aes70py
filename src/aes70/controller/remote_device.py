@@ -5,6 +5,7 @@ import inspect
 import asyncio
 
 from .client_connection import ClientConnection
+from .remote_error import RemoteError
 from ..events import Events
 from .object_base import ObjectBase
 from .control_classes.ocadevicemanager import OcaDeviceManager
@@ -148,6 +149,7 @@ class EventSubscription:
         self.event = event
         self._callback = callback
         self._callbacks = set()
+        self.subscribing = None
         self.version = 0
     
     def add_callback(self, callback):
@@ -259,30 +261,28 @@ class RemoteDevice(Events):
         return self.connection.send_command(cmd, returnType, callback, stack)
 
     async def _doSubscribe(self, event):
-        if self._checkEV2Promise:
-            await self._checkEV2Promise
-        if self._supportsEV2 is None or self._supportsEV2:
-            p = self.SubscriptionManager.AddSubscription2(
-                event,
-                OcaNotificationDeliveryMode.Reliable,
-                bytes()
-            )
-
+        async def add_ev2():
             try:
-                if self._supportsEV2 is None:
-                    self._checkEV2Promise = p
-                await p
-                if self._supportsEV2 is None:
-                    self._supportsEV2 = True
-                return 2
-            except Exception as err:
-                from .remote_error import RemoteError
-                if not isinstance(err, RemoteError):
-                    raise err
+                await self.SubscriptionManager.AddSubscription2(
+                    event, OcaNotificationDeliveryMode.Reliable, bytes()
+                )
+            except RemoteError:
                 self._supportsEV2 = False
+                return False
+            self._supportsEV2 = True
+            return True
+
+        if self._checkEV2Promise is not None:
+            await self._checkEV2Promise
+        if self._supportsEV2 is None:
+            self._checkEV2Promise = asyncio.create_task(add_ev2())
+            try:
+                if await self._checkEV2Promise:
+                    return 2
             finally:
-                if self._supportsEV2 is None:
-                    self._checkEV2Promise = None
+                self._checkEV2Promise = None
+        elif self._supportsEV2 and await add_ev2():
+            return 2
         
         await self.SubscriptionManager.AddSubscription(
             event,
@@ -336,7 +336,7 @@ class RemoteDevice(Events):
                 info.emit_error(err)
                 drop_subscribers()
 
-        asyncio.create_task(do_subscribe())
+        info.subscribing = asyncio.create_task(do_subscribe())
 
     def remove_subscription(self, event, callback):
         key = eventToKey(event)
@@ -538,5 +538,3 @@ class RemoteDevice(Events):
 
     def enable_stack_debug(self, enable):
         self._stackDebug = bool(enable)
-
-
