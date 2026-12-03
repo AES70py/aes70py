@@ -1,0 +1,26 @@
+name: Verify
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12.12'
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Verify offline
+        run: make verify
+      - name: Verify with live devices
+        run: make verify LIVE=1
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: distributions
+          path: dist/*
