@@ -41,7 +41,7 @@ def decodeBitstring(data: bytearray, pos: int, length: int):
     a8 = data[start : start + byteLength]
     for i in range(length):
         # For each bit, determine its boolean value using bitwise operations
-        result[i:i] = bool((a8[i >> 3] & (128 >> (i & 7))))
+        result[i] = bool(a8[i >> 3] & (128 >> (i & 7)))
     return result
 
 # Function to encode a bitstring (provided as a list of booleans) into the dataView starting at pos.
@@ -58,7 +58,7 @@ def encodeBitstring(data: bytearray, pos: int, source: list):
                 if source[i]:
                     tmp |= 128 >> k
                 i += 1
-        data[start + j:start + j] = tmp
+        data[start + j] = tmp
     return pos + byteLength
 
 
