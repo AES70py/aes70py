@@ -29,8 +29,7 @@ def OcaListConstantLength(_type):
         pos += 2
         value = [None] * length
         for i in range(length):
-            value[i] = decodeFunc(dataView, pos)
-            pos += encodedLengthConst
+            pos, value[i] = decodeFunc(dataView, pos)
         return pos, value
 
     def decode_length(dataView: bytearray, pos):
