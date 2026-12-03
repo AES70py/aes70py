@@ -12,7 +12,7 @@ def int64_decode_from(data: bytearray, pos: int) -> tuple[Any, ...]:
 
 def int64_encode_to(data: bytearray, pos: int, value) -> int:
     pack_into('!q', data, pos, value)
-    return pos + 4
+    return pos + 8
 
 
 OcaInt64 = create_type(Type(
