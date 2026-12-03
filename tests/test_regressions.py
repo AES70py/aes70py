@@ -7,6 +7,7 @@ import queue
 import socket
 import threading
 import time
+from unittest.mock import AsyncMock
 
 import asyncio
 
@@ -14,14 +15,17 @@ import pytest
 import websocket
 from websocket import ABNF
 
+from aes70.controller.client_connection import ClientConnection
 from aes70.controller.control_classes.ocamute import OcaMute
 from aes70.controller.remote_device import RemoteDevice
+from aes70.controller.remote_error import RemoteError
 from aes70.controller.tcp_connection import TCPConnection
 from aes70.controller.ws_connection import WebSocketConnection
 from aes70.ocp1.command import Command
 from aes70.ocp1.encode_message import calculate_message_length, encode_message_to
 from aes70.ocp1.response import Response
 from aes70.types.ocamutestate import OcaMuteState
+from aes70.types.ocastatus import OcaStatus
 from aes70.ocp1.commandrrq import CommandRrq
 from aes70.ocp1.encoded_arguments import EncodedArguments
 from aes70.ocp1 import string16
@@ -253,3 +257,20 @@ def test_property_event_over_notification2():
     finally:
         conn.close()
         peer.close()
+
+
+def test_subscription_fallback_applies_to_later_and_concurrent_subscribers():
+    device = RemoteDevice(ClientConnection({}))
+    manager = device.SubscriptionManager
+    manager.AddSubscription2 = AsyncMock(side_effect=RemoteError(OcaStatus.BadMethod.value, None))
+    manager.AddSubscription = AsyncMock()
+    events = [OcaMute(ono, device).OnPropertyChanged.get_oca_event() for ono in (4096, 4097, 4098)]
+
+    async def run():
+        assert await asyncio.gather(*(device._doSubscribe(event) for event in events[:2])) == [1, 1]
+        assert await device._doSubscribe(events[2]) == 1
+
+    asyncio.run(run())
+
+    assert manager.AddSubscription2.await_count == 1
+    assert [call.args[0] for call in manager.AddSubscription.await_args_list] == events

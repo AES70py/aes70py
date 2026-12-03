@@ -8,8 +8,33 @@ from aes70.ocp1.command import Command
 from aes70.ocp1.encode_message import encode_message_to, calculate_message_length
 from aes70.ocp1.decode_message import decode_message
 from aes70.ocp1.notification2 import Notification2
+from aes70.ocp1.ocabitstring import OcaBitstring
+from aes70.ocp1.ocafloat32 import OcaFloat32
+from aes70.ocp1.ocaint64 import OcaInt64
+from aes70.ocp1.ocalist import OcaList
 from aes70.types.ocaevent import OcaEvent
 from aes70.types.ocaeventid import OcaEventID
+
+
+def test_bitstring_wire_format():
+    bits = [True, False, True, False, False, False, False, True, True]
+    wire = bytearray(b'\xff\x00\x09\xa1\x80\xff')
+    assert OcaBitstring.decode_from(wire, 1) == [5, bits]
+
+    buffer = bytearray(b'\xff\x00\x00\x00\x00\xff')
+    assert OcaBitstring.encode_to(buffer, 1, bits) == 5
+    assert buffer == wire
+
+
+def test_fixed_width_list_decodes_values_without_offsets():
+    wire = bytearray(b'\xff\x00\x02\x3f\x80\x00\x00\xbf\x00\x00\x00\xff')
+    assert OcaList(OcaFloat32).decode_from(wire, 1) == (11, [1.0, -0.5])
+
+
+def test_int64_encoder_advances_eight_bytes():
+    buffer = bytearray(10)
+    assert OcaInt64.encode_to(buffer, 1, -4294967297) == 9
+    assert buffer == b'\x00\xff\xff\xff\xfe\xff\xff\xff\xff\x00'
 
 
 class TestKeepAlive:
