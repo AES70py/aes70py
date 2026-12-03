@@ -17,6 +17,7 @@ job:
     - docker
   script:
     - "PATH=$PATH:/root/.local/bin make verify"
+    - "PATH=$PATH:/root/.local/bin make verify LIVE=1"
   artifacts:
     paths:
       - dist/*
