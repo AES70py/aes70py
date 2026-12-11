@@ -23,7 +23,8 @@ AES70py is a pure python library that has 2 external dependencies: promise and m
 
 ## Run Utility
 
-Dependency: package `python3-venv`
+Requires Python 3.12 or newer and virtual environment support (on Ubuntu, install
+`python3-venv`). Installing from GitHub also requires Git.
 
 Tip: If you are on Windows Git-bash, the default cp1252 encoding can catch scripts with unicode, use `PYTHONIOENCODING=utf-8 ./run.sh` or remove the unicode.
 
@@ -41,6 +42,58 @@ cd myproject/
 ./run.sh
 ```
 4. It is possible to have multiple scripts, but for now it is a helper for fast tracking the manual instructions below.
+
+The runner installs AES70py from PyPI by default, so `--source` is optional.
+When no source is supplied and PyPI is active, installing, updating, or running
+a script prints `Using PyPI (default library source).` You can also explicitly
+choose PyPI or install directly from the
+[GitHub repository](https://github.com/AES70py/aes70py):
+
+```sh
+# Published PyPI release (also the default when no source has been saved)
+./run.sh --install --script-name connect_toggle_mute.py
+
+# Explicitly select PyPI, for example after previously selecting GitHub
+./run.sh --install --script-name connect_toggle_mute.py --source pypi
+
+# GitHub main branch
+./run.sh --install --script-name connect_toggle_mute.py --source github
+
+# A specific GitHub branch, tag, or commit; replace REF with the desired value
+./run.sh --install --script-name connect_toggle_mute.py --source github --ref REF
+```
+
+The source and GitHub ref are saved in `project.conf` alongside the registered
+scripts. All scripts in the folder share the same private `venv` and library
+selection. Existing configurations without a source continue to default to PyPI.
+GitHub defaults to `main` when first selected; subsequent commands reuse the saved
+ref unless you supply another `--ref`. The `--ref` option only applies to GitHub.
+
+Running a script never fetches updates. Registering another script keeps the
+installed library unless you change the source/ref or add `--update-deps`.
+To update or switch an existing environment:
+
+```sh
+# Update pip and AES70py using the saved source and ref
+./run.sh --update-deps
+
+# Switch to GitHub main, or back to the published PyPI release
+./run.sh --update-deps --source github --ref main
+./run.sh --update-deps --source pypi
+
+# Register a script and update the library in one step
+./run.sh --install --script-name connect_toggle_mute.py --update-deps
+```
+
+GitHub updates fetch the selected ref even when AES70py's package version has not
+changed. Source/ref changes replace the installed library even if the version
+matches. These operations force a reinstall, which can also reinstall dependencies.
+New settings are saved only after installation succeeds; a failed installation
+does not change the saved selection or fall back to another source.
+
+Use `./run.sh --status` to see the saved source/ref, installed version, installation
+origin, and GitHub commit when available. Both sources use pip to install AES70py
+and its dependencies into the private environment; no manual activation is needed.
 
 ## Manual Steps for testing examples
 In your terminal use the following (this sets up a virtual environment to keep all of the python libraries 
