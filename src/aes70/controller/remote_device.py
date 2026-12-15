@@ -45,36 +45,6 @@ subscriberMethod = {
     },
 }
 
-class EventSubscription:
-    """Wrapper for managing callbacks for a single event subscription."""
-    def __init__(self, event, cb):
-        self.event = event
-        self.callbacks = []
-        self.cb = cb
-        self.subscribing = None
-        self.version = 0  # Track which AddSubscription API version (0=not subscribed, 1=v1, 2=v2)
-    
-    def add_callback(self, cb):
-        self.callbacks.append(cb)
-    
-    def delete_callback(self, cb):
-        self.callbacks = [c for c in self.callbacks if c != cb]
-    
-    def emit(self, ok, notification):
-        """Emit notification to all callbacks."""
-        for cb in self.callbacks:
-            try:
-                cb(ok, notification)
-            except Exception as e:
-                logger.error(f"Event handler threw exception: {e}")
-    
-    def emit_error(self, error):
-        """Emit error to all callbacks."""
-        self.emit(False, error)
-    
-    def has_subscribers(self):
-        return len(self.callbacks) > 0
-
 modules = []
 
 """
@@ -143,7 +113,18 @@ classes.
         # self.DiagnosticManager = OcaDiagnosticManager(OcaManagerDefaultObjectNumbers.DiagnosticManager, self)
         # Event subscription helper class
 class EventSubscription:
-    """Manages callbacks for an event subscription."""
+    """Manages the device-level callbacks for one subscribed OcaEvent.
+
+    This is the lowest of the three layers that make up event delivery (see
+    ``aes70.controller.base_event`` for the full picture). The callbacks held
+    here are the ``Event.callback`` functions of the controller-side Event
+    objects, and they are called with the raw notification:
+
+        callback(ok: bool, notification)
+
+    ``ok`` is False when ``notification`` is an error rather than a decoded
+    notification.
+    """
     
     def __init__(self, event, callback):
         self.event = event
@@ -165,7 +146,7 @@ class EventSubscription:
         return len(self._callbacks) > 0
     
     def emit(self, ok, notification):
-        """Emit an event to all subscribers."""
+        """Call every callback as ``cb(ok, notification)``."""
         for cb in self._callbacks:
             try:
                 cb(ok, notification)
@@ -173,7 +154,7 @@ class EventSubscription:
                 logger.error(f"Error in subscription callback: {e}")
     
     def emit_error(self, err):
-        """Emit an error to all subscribers."""
+        """Call every callback as ``cb(False, err)``, then drop them all."""
         for cb in list(self._callbacks):
             try:
                 cb(False, err)

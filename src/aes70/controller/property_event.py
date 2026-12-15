@@ -4,6 +4,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 class PropertyEvent(BaseEvent):
+    """Per-property change event (e.g. ``obj.OnStateChanged``).
+
+    Built on the owning object's ``OnPropertyChanged`` event, filtering for
+    this property. Handlers are called as
+    ``handler(value, changeType, propertyId)``.
+    """
     def __init__(self, object, id, propertyType):
         super().__init__(object, id, propertyType)
         

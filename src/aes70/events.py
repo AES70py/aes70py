@@ -1,10 +1,16 @@
 from typing import Callable, Dict, Set
 
 class Events:
+    """Generic named-event emitter used by connections and RemoteDevice.
+
+    Unrelated to the OCA event classes in ``aes70.controller.base_event``.
+    ``emit(name, *args)`` calls each handler as ``cb(emitter, *args)``.
+    """
     def __init__(self):
         self.event_handlers: Dict[str, Set[Callable]] = {}
 
     def emit(self, name: str, *args):
+        """Call handlers registered for ``name`` as ``cb(self, *args)``."""
         handlers = self.event_handlers.get(name)
         if handlers:
             # Todo we should perform some kind of locking to prevent handlers changing during iteration.

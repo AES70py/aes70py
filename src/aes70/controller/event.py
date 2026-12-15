@@ -1,4 +1,5 @@
 from aes70.controller.base_event import BaseEvent
+from aes70.ocp1.ocapropertychangedeventdata import OcaPropertyChangedEventData
 from logging import getLogger
 
 logger = getLogger(__name__)
@@ -6,6 +7,16 @@ logger = getLogger(__name__)
 emptyBuffer = bytes()
 
 class Event(BaseEvent):
+    """A remote OCA event, as exposed by control classes (e.g. ``obj.OnStatusChange``).
+
+    The notification payload is decoded using ``argumentTypes`` and handlers
+    registered with ``subscribe`` receive one positional argument per declared
+    type: ``handler(arg0, arg1, ...)``. An event declaring a single struct
+    argument calls ``handler(struct)``.
+
+    The one exception is ``OnPropertyChanged``, whose handlers receive
+    ``(propertyId, data, changeType)``, i.e. the decoded tuple is unpacked.
+    """
     def __init__(self, object, id, argumentTypes):
         super().__init__(object, id, argumentTypes)
         
@@ -29,7 +40,17 @@ class Event(BaseEvent):
                 pos, tmp = argumentTypes[i].decode_from(data, pos)
                 args[i] = tmp
 
-            self.emit(*args)
+            # BaseEvent.emit expects one collection of callback arguments;
+            # EventSubscriber unpacks that collection when calling the handler.
+            # Unpacking here breaks multi-argument events and makes a single
+            # scalar or struct incorrectly serve as the argument collection.
+            # PropertyChanged is special: its one decoded payload contains
+            # the established (property_id, data, change_type) callback args.
+            if len(argumentTypes) == 1 and argumentTypes[0] is OcaPropertyChangedEventData:
+                self.emit(args[0])
+            else:
+                # Preserve a single list/struct as one callback argument.
+                self.emit(args)
             
         self.callback = callback
 
